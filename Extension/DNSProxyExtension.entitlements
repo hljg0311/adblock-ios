@@ -14,5 +14,7 @@
 	<array>
 		<string>allow-vpn</string>
 	</array>
+	<key>application-identifier</key>
+	<string>com.yang.adblock.DNSProxyExtension</string>
 </dict>
 </plist>
