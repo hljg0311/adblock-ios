@@ -27,6 +27,11 @@ struct ContentView: View {
                         ))
                         .labelsHidden()
                     }
+                    if !proxy.lastError.isEmpty {
+                        Text(proxy.lastError)
+                            .font(.footnote)
+                            .foregroundColor(.red)
+                    }
                 }
 
                 Section(header: Text("拦截统计")) {
