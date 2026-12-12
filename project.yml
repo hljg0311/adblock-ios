@@ -13,8 +13,10 @@ targets:
           - Info.plist
           - AdBlock.entitlements
       - Shared/Blocklist.swift
-    resources:
-      - Shared/blocklist.txt
+      - path: Shared/blocklist.txt
+        buildPhase: resources
+      - path: App/Assets.xcassets
+        buildPhase: resources
     dependencies:
       - target: DNSProxyExtension
         embed: true
@@ -38,8 +40,8 @@ targets:
           - Info.plist
           - DNSProxyExtension.entitlements
       - Shared/Blocklist.swift
-    resources:
-      - Shared/blocklist.txt
+      - path: Shared/blocklist.txt
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yang.adblock.DNSProxyExtension
