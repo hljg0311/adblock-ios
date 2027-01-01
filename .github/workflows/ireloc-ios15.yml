@@ -1,0 +1,31 @@
+name: iReloc iOS15
+on:
+  push:
+    branches: [ireloc-ios15]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone upstream and overlay
+        run: |
+          git clone --depth 1 https://github.com/copymuse/iReloc.git upstream
+          cp -r ireloc-overlay/* upstream/
+          ls upstream
+      - name: Build unsigned
+        run: |
+          cd upstream
+          xcodebuild -project iReloc.xcodeproj -scheme iReloc -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" IPHONEOS_DEPLOYMENT_TARGET=15.0 build SYMROOT=$PWD/build
+      - name: Package IPA
+        run: |
+          cd upstream
+          APP=$(find build -name 'iReloc.app' -type d | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload && cp -r "$APP" Payload/
+          zip -r iReloc-ios15.ipa Payload
+          ls -lh iReloc-ios15.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iReloc-ios15-ipa
+          path: upstream/iReloc-ios15.ipa
