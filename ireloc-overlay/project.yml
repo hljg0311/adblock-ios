@@ -1,0 +1,125 @@
+name: iReloc
+options:
+  bundleIdPrefix: com.ireloc
+  developmentLanguage: en
+  knownRegions:
+    - en
+    - zh-Hans
+    - zh-Hant
+    - ja
+    - ko
+    - ar
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CLANG_ENABLE_MODULES: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+
+targets:
+  iReloc:
+    type: application
+    platform: iOS
+    sources:
+      - path: iReloc/Core
+      - path: iReloc/UI
+      - path: iReloc/Resources
+        excludes:
+          - "MFi"
+          - "MFi/**"
+    preBuildScripts:
+      - name: Embed Encrypted MFi Vault
+        script: |
+          /usr/bin/python3 "${SRCROOT}/scripts/embed_mfi_vault.py" "${SRCROOT}/iReloc/Resources/MFi" "${DERIVED_FILE_DIR}/RLMFiVaultData.h"
+        inputFiles:
+          - $(SRCROOT)/iReloc/Resources/MFi/certificate.p7b
+          - $(SRCROOT)/iReloc/Resources/MFi/identity.pk8
+          - $(SRCROOT)/scripts/embed_mfi_vault.py
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/RLMFiVaultData.h
+    postBuildScripts:
+      - name: Seal Mach-O __TEXT Integrity
+        script: |
+          if [ "${CONFIGURATION}" = "Release" ] && [ "${PLATFORM_NAME}" = "iphoneos" ]; then
+            /usr/bin/python3 "${SRCROOT}/scripts/seal_macho_integrity.py" "${TARGET_BUILD_DIR}/${EXECUTABLE_PATH}"
+          fi
+        basedOnDependencyAnalysis: false
+    info:
+      path: iReloc/Info.plist
+      properties:
+        CFBundleDisplayName: iReloc
+        CFBundleShortVersionString: "1.1.0"
+        CFBundleVersion: "10"
+        LSRequiresIPhoneOS: true
+        LSSupportsOpeningDocumentsInPlace: false
+        UIFileSharingEnabled: false
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchStoryboardName: LaunchScreen
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocationWhenInUseUsageDescription: Used during location injection to keep iReloc running in the background and trigger system Location Services subscription.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Used during location injection to keep iReloc active in the background and prevent system suspension from dropping the simulated location.
+        UIBackgroundModes:
+          - location
+          - audio
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ireloc.ios
+            CFBundleURLSchemes:
+              - ireloc
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: GPX Route
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.topografix.gpx
+              - public.xml
+          - CFBundleTypeName: iReloc Backup
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.json
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPS Exchange Format (GPX)
+            UTTypeConformsTo:
+              - public.xml
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - gpx
+              public.mime-type:
+                - application/gpx+xml
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ireloc.ios
+        SWIFT_OBJC_BRIDGING_HEADER: iReloc/Core/ObjC/iReloc-Bridging-Header.h
+        INFOPLIST_FILE: iReloc/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(DERIVED_FILE_DIR)"
+      configs:
+        Release:
+          STRIP_STYLE: all
+          DEAD_CODE_STRIPPING: YES
+    dependencies:
+      - sdk: Security.framework
+      - sdk: MapKit.framework
+      - sdk: CoreLocation.framework
+      - sdk: AVFoundation.framework
+      - sdk: AVKit.framework
+      - sdk: AppIntents.framework
